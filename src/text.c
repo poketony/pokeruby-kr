@@ -2045,6 +2045,9 @@ void Contest_StartTextPrinter(struct Window *win, const u8 *text, u16 tileDataSt
 
 u8 Text_PrintWindow8002F44(struct Window *win)
 {
+    const u8 *start = win->text;
+    u8 jong = 0;
+
     while (win->state != WIN_STATE_END)
     {
         if (win->state == WIN_STATE_NEWLINE)
@@ -2057,24 +2060,14 @@ u8 Text_PrintWindow8002F44(struct Window *win)
         }
         else if (win->state == WIN_STATE_PLACEHOLDER)
         {
-            if (win->text[win->textIndex - 3] == PLACEHOLDER_BEGIN)
-            {
-                const u8 *ptr = GetExpandedPlaceholder(win->text[win->textIndex - 2]);
-                u16 ch;
+            const u8 *expanded;
 
-                while (*ptr != EOS)
-                    ptr++;
-
-                ch = (*(ptr - 2) << 8) | *(ptr - 1);
-                gJongCode = GetJongCode(ch);
-            }
-            else
-            {
-                u16 ch = (win->text[win->textIndex - 3] << 8) | win->text[win->textIndex - 2];
-                gJongCode = GetJongCode(ch);
-            }
-
-            sub_8002FA0(win, GetExpandedPlaceholder(win->text[win->textIndex++]));
+            // Carry the last printed syllable across placeholders and closing quotes.
+            gJongCode = GetStringJongCode(start, win->text + win->textIndex - 1, jong);
+            expanded = GetExpandedPlaceholder(win->text[win->textIndex++]);
+            jong = GetStringJongCode(expanded, expanded + StringLength(expanded), gJongCode);
+            sub_8002FA0(win, expanded);
+            start = win->text + win->textIndex;
         }
 
         PrintNextChar(win);

@@ -786,6 +786,7 @@ u32 BattleStringExpandPlaceholders(const u8* src, u8* dst)
 
         if (*src == PLACEHOLDER_BEGIN)
         {
+            currentJongCode = GetStringJongCode(dst, dst + dstID, 0);
             switch (*(src + 1))
             {
             case B_TXT_EUNNEUN:
@@ -850,8 +851,6 @@ u32 BattleStringExpandPlaceholders(const u8* src, u8* dst)
                 toCpy++;
             }
         }
-
-        currentJongCode = GetJongCode((dst[dstID - 2] << 8) | dst[dstID - 1]);
     }
 
     dst[dstID] = EOS;

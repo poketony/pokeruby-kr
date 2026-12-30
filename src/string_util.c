@@ -393,24 +393,22 @@ u8 *ConvertIntToDecimalString(u8 *dest, s32 value)
     return dest;
 }
 
-u8 *StringExpandPlaceholders(u8 *dest, const u8 *src)
+static u8 *ExpandPlaceholders(u8 *dest, const u8 *src, const u8 *start)
 {
     for (;;)
     {
         u8 c = *src++;
         u8 placeholderId;
-        u16 prevChar;
         const u8 *expandedString;
         u8 length;
 
         switch (c)
         {
         case PLACEHOLDER_BEGIN:
-            prevChar = (*(dest - 2) << 8) | *(dest - 1);
-            gJongCode = GetJongCode(prevChar);
+            gJongCode = GetStringJongCode(start, dest, 0);
             placeholderId = *src++;
             expandedString = GetExpandedPlaceholder(placeholderId);
-            dest = StringExpandPlaceholders(dest, expandedString);
+            dest = ExpandPlaceholders(dest, expandedString, start);
             break;
         case EXT_CTRL_CODE_BEGIN:
             *dest++ = c;
@@ -429,6 +427,11 @@ u8 *StringExpandPlaceholders(u8 *dest, const u8 *src)
             *dest++ = c;
         }
     }
+}
+
+u8 *StringExpandPlaceholders(u8 *dest, const u8 *src)
+{
+    return ExpandPlaceholders(dest, src, dest);
 }
 
 u8 *StringBraille(u8 *dest, const u8 *src)

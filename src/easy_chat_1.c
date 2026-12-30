@@ -503,7 +503,7 @@ const u16 gUnknown_083DB7EC[] =
 const u16 gUnknown_083DB7F4[] =
 {
     EC_WORD_HIT, // 자 그럼
-    EC_WORD_WENT, // 간다
+    EC_WORD_HERE_GOES, // 간다
     EC_WORD_A_LOT, // 엄청
     EC_WORD_DECIDE, // 각오
     EC_WORD_ALL, // 하도록 해

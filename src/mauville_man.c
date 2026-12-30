@@ -2,6 +2,7 @@
 #include "bard_music.h"
 #include "mauville_man.h"
 #include "easy_chat.h"
+#include "korean.h"
 #include "constants/easy_chat.h"
 #include "event_data.h"
 #include "field_message_box.h"
@@ -147,6 +148,9 @@ static const u16 sDefaultBardSongLyrics[] =
     EC_WORD_DIET, // 다이어트
     EC_WORD_END, // 끝
 };
+
+// Byte offsets distinguish word boundaries from spaces inside Easy Chat words.
+EWRAM_DATA static u16 sBardWordEnds[ARRAY_COUNT(sDefaultBardSongLyrics)] = {0};
 
 static const u8 *const sGiddyAdjectives[] =
 {
@@ -317,45 +321,24 @@ void PrepareSongText(void)
     u16 *lyrics;
     u16 lineNum;
     u8 *wordEnd;
-    u8 *str;
 
     lyrics = bard->temporaryLyrics;
     if (specialVar == 0)
         lyrics = bard->songLyrics;
     wordEnd = gStringVar4;
-    str = wordEnd;
     // Put three words on each line
     for (lineNum = 0; lineNum < 2; lineNum++)
     {
         wordEnd = EasyChat_GetWordText(wordEnd, *(lyrics++));
-        while (wordEnd != str)
-        {
-            if (*str == CHAR_SPACE)
-                *str = CHAR_SONG_WORD_SEPARATOR;
-            str++;
-        }
-
-        str++;
+        sBardWordEnds[lineNum * 3] = wordEnd - gStringVar4;
         *(wordEnd++) = CHAR_SPACE;
 
         wordEnd = EasyChat_GetWordText(wordEnd, *(lyrics++));
-        while (wordEnd != str)
-        {
-            if (*str == CHAR_SPACE)
-                *str = CHAR_SONG_WORD_SEPARATOR;
-            str++;
-        }
-
-        str++;
+        sBardWordEnds[lineNum * 3 + 1] = wordEnd - gStringVar4;
         *(wordEnd++) = CHAR_NEWLINE;
 
         wordEnd = EasyChat_GetWordText(wordEnd, *(lyrics++));
-        while (wordEnd != str)
-        {
-            if (*str == CHAR_SPACE)
-                *str = CHAR_SONG_WORD_SEPARATOR;
-            str++;
-        }
+        sBardWordEnds[lineNum * 3 + 2] = wordEnd - gStringVar4;
 
         if (lineNum == 0)
         {
@@ -699,12 +682,9 @@ static void Task_BardSong(u8 taskId)
             u8 *str = gStringVar4 + task->tCharIndex;
             u16 wordLen = 0;
 
-            while (*str != CHAR_SPACE
-                && *str != CHAR_NEWLINE
-                && *str != EXT_CTRL_CODE_BEGIN
-                && *str != EOS)
+            while (str < gStringVar4 + sBardWordEnds[task->tCurrWord])
             {
-                str++;
+                str += IsKoreanGlyph(*str) ? 2 : 1;
                 wordLen++;
             }
             if (!task->tUseTemporaryLyrics)
@@ -744,8 +724,9 @@ static void Task_BardSong(u8 taskId)
         else if (gStringVar4[task->tCharIndex] == CHAR_SPACE)
         {
             Text_PrintWindowSimple(gMenuWindowPtr);
+            if (task->tCharIndex == sBardWordEnds[task->tCurrWord - 1])
+                task->tState = 2;
             task->tCharIndex++;
-            task->tState = 2;
             task->data[2] = 0;
         }
         else if (gStringVar4[task->tCharIndex] == CHAR_NEWLINE)
@@ -760,13 +741,6 @@ static void Task_BardSong(u8 taskId)
             task->tState = 2;
             task->data[2] = 8;
         }
-        else if (gStringVar4[task->tCharIndex] == CHAR_SONG_WORD_SEPARATOR)
-        {
-            gStringVar4[task->tCharIndex] = CHAR_SPACE;  // restore it back to a space
-            Text_PrintWindowSimple(gMenuWindowPtr);
-            task->tCharIndex++;
-            task->data[2] = 0;
-        }
         else
         {
             switch (task->data[1])
@@ -779,7 +753,7 @@ static void Task_BardSong(u8 taskId)
                 task->data[1]++;
                 break;
             case 2:
-                task->tCharIndex++;
+                task->tCharIndex += IsKoreanGlyph(gStringVar4[task->tCharIndex]) ? 2 : 1;
                 task->data[1] = 0;
                 task->data[2] = gUnknown_03005DA0.var04;
                 task->tState = 4;

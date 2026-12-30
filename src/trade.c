@@ -2787,8 +2787,19 @@ void sub_804A33C(u8 *a0, u8 whichParty, u8 whichPokemon)
     }
 }
 
-#ifdef NONMATCHING
+static void PrintTradePartyNicknames(u8 whichParty);
+
 static void sub_804A41C(u8 whichParty)
+{
+    // Small Korean glyphs draw only the lower tile; discard previous text above them.
+    CpuFill16(0, gUnknown_03004824->window.template->tileData
+        + (gUnknown_03004824->unk_007a + 22 * PARTY_SIZE * whichParty) * 32,
+        22 * PARTY_SIZE * 32);
+    PrintTradePartyNicknames(whichParty);
+}
+
+#ifdef NONMATCHING
+static void PrintTradePartyNicknames(u8 whichParty)
 {
     u8 i;
     u8 nickname[22];
@@ -2814,7 +2825,7 @@ static void sub_804A41C(u8 whichParty)
 }
 #else
 NAKED
-static void sub_804A41C(u8 whichParty)
+static void PrintTradePartyNicknames(u8 whichParty)
 {
     asm_unified("\tpush {r4-r7,lr}\n"
                     "\tmov r7, r10\n"

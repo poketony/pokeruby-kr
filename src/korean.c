@@ -80,7 +80,7 @@ u8 GetJongCode(u16 ch)
     else
     {
         singleByteChar = (u8)ch & 0x00ff;
-        for (i = 0; i < sizeof(sSingleByteJongTable); i++)
+        for (i = 0; i < ARRAY_COUNT(sSingleByteJongTable); i++)
         {
             if (singleByteChar == sSingleByteJongTable[i][0])
                 return sSingleByteJongTable[i][1];
@@ -88,6 +88,29 @@ u8 GetJongCode(u16 ch)
     }
 
     return 0;
+}
+
+u8 GetStringJongCode(const u8 *start, const u8 *end, u8 jong)
+{
+    while (start < end)
+    {
+        u16 ch = *start++;
+
+        if (IsKoreanGlyph(ch) && start < end)
+            ch = (ch << 8) | *start++;
+        else if (ch == EXT_CTRL_CODE_BEGIN && start < end)
+        {
+            u8 length = GetExtCtrlCodeLength(*start);
+            if (length > end - start)
+                break;
+            start += length;
+            continue;
+        }
+        else if (ch == CHAR_DBL_QUOT_RIGHT || ch == CHAR_SGL_QUOT_RIGHT)
+            continue;
+        jong = GetJongCode(ch);
+    }
+    return jong;
 }
 
 u8 GetCho(u8 index)
